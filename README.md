@@ -15,6 +15,58 @@ LAN. The default design looks the same as Google's events; only where they come
 from is different. Requested upstream as
 [busybar-firmware#1086](https://github.com/busy-app/busybar-firmware/issues/1086).
 
+## Native BUSY Bar app
+
+Open **CalDAV Calendar** from the bar's app launcher. With both companion
+settings blank, it shows a repeating synthetic meeting countdown labeled
+**DEMO**. Press **Back** to exit.
+
+### Connect your calendar
+
+1. Install the Python companion from the current source. For an existing
+   checkout use `uv sync --locked` and run the commands below with
+   `uv run busybar-calendar`.
+
+   ```sh
+   uv tool install --from git+https://github.com/kurok/busybar-calendar.git@main busybar-calendar
+   ```
+
+2. Create a TOML file with your calendar sources. Start from
+   [the example config](config.example.toml) or use the existing
+   [configuration reference](docs/configuration.md). You only need the
+   calendar sources. The companion reads the source and reminder settings
+   without connecting to the bar or resolving a bar API token.
+3. On the computer that reads the calendar, generate a dedicated random
+   companion token and start the listener. Replace `192.168.1.50` with
+   **that computer's** LAN address.
+
+   ```sh
+   export BUSYBAR_CALENDAR_COMPANION_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+   busybar-calendar --config config.toml companion --listen 192.168.1.50
+   ```
+
+4. In the BUSY Bar web interface, open the app's settings. Set
+   **Companion URL** to `http://192.168.1.50:8765/v1/calendar` and
+   **Companion token** to the same generated value. Save and relaunch
+   **CalDAV Calendar**. A prior token can be displayed in your shell using
+   `printf '%s\n' "$BUSYBAR_CALENDAR_COMPANION_TOKEN"` in a private session.
+
+The app shows an upcoming countdown during the configured reminder window
+and time remaining during the meeting. **Free** indicates there is no current
+reminder or meeting to show. **Offline** indicates the link, token, or calendar
+sync needs attention. Stop the companion with **Ctrl+C**. Use
+`companion --show-titles` to include the display title where the calendar's
+settings allow it.
+
+Use the companion on a trusted local network. Its HTTP endpoint requires
+the separate token on every request, and HTTP transmits it and the display
+data without encryption. See [Privacy](PRIVACY.md) and
+[building from source](app/README.md).
+
+The native app and the Python display service below are separate ways of
+displaying the same calendars. The screen designs, BUSY overlay, chimes and
+background installation below belong to the Python display service.
+
 ## Screen designs
 
 Every picture here is a frame read back from a real bar (firmware 1.2.4)

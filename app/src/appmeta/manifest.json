@@ -1,0 +1,9 @@
+{
+  "format_version": 1,
+  "id": "io.github.kurok.calendar",
+  "name": "CalDAV Calendar",
+  "version": "0.1.0",
+  "api_version": "27.12.0",
+  "description": "CalDAV and ICS meeting countdowns",
+  "author": "kurok"
+}

@@ -15,7 +15,18 @@ from pathlib import Path
 import httpx
 from pydantic import ValidationError
 
-from . import __version__, connect, diagnose, playback, schedule, service, sources, update, wizard
+from . import (
+    __version__,
+    companion,
+    connect,
+    diagnose,
+    playback,
+    schedule,
+    service,
+    sources,
+    update,
+    wizard,
+)
 from . import config as config_module
 from .caldav import CalDAVError
 from .config import Config, ConfigError
@@ -101,6 +112,16 @@ async def run_service(config: Config, path: Path | None = None) -> int:
 
 async def cmd_run(config: Config, args: argparse.Namespace) -> int:
     return await run_service(config, args.config_path)
+
+
+async def cmd_companion(config: Config, args: argparse.Namespace) -> int:
+    return await companion.serve(
+        config,
+        args.listen,
+        args.port,
+        os.environ.get(companion.TOKEN_ENV, ""),
+        show_titles=args.show_titles,
+    )
 
 
 async def cmd_check(config: Config, args: argparse.Namespace) -> int:
@@ -345,6 +366,10 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="first update a uv tool installed from git to its latest version",
     )
+    lan = commands.add_parser("companion", help="serve the native app on a trusted local network")
+    lan.add_argument("--listen", default="127.0.0.1", help="LAN IPv4 address (default: loopback)")
+    lan.add_argument("--port", type=int, default=companion.DEFAULT_PORT, help="HTTP port (8765)")
+    lan.add_argument("--show-titles", action="store_true", help="include permitted event titles")
     init = commands.add_parser("init", help="answer a few questions to write the config")
     init.add_argument("--force", action="store_true", help="replace an existing config")
     commands.add_parser("add", help="add another calendar to the config, a few questions")
@@ -390,6 +415,7 @@ def main(argv: list[str] | None = None) -> int:
 
     handlers = {
         "run": cmd_run,
+        "companion": cmd_companion,
         "check": cmd_check,
         "install": cmd_install,
         "calendars": cmd_calendars,

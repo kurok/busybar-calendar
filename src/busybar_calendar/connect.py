@@ -48,7 +48,7 @@ async def close_all(items: list[sources.Source]) -> None:
 async def read_calendars(config: Config, now: datetime) -> Runner:
     """The events and their settings as the service sees them at `now`, with no bar."""
     items = make_sources(config)
-    runner = Runner(config, bar=None, sources=items)  # type: ignore[arg-type]
+    runner = Runner(config, bar=None, sources=items)
     try:
         await runner.refresh(now)
     finally:
