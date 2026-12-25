@@ -57,12 +57,12 @@ class Runner:
     def __init__(
         self,
         config: Config,
-        bar: Bar,
+        bar: Bar | None,
         sources: Sequence[Source],
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.config = config
-        self.bar = bar
+        self._bar = bar
         self.sources = list(sources)
         self.now = now
         self._events: dict[str, list[Event]] = {}
@@ -72,6 +72,11 @@ class Runner:
         self._drawn: frozenset[str] | None = None
         self._sounded: set[tuple[str, str]] = set()
         self._next_refresh = datetime.min.replace(tzinfo=UTC)
+
+    @property
+    def bar(self) -> Bar:
+        assert self._bar is not None
+        return self._bar
 
     @property
     def app(self) -> str:
@@ -87,7 +92,7 @@ class Runner:
             self._settings[key] = self.config.settings_for(*key)
         return self._settings[key]
 
-    async def refresh(self, now: datetime) -> None:
+    async def refresh(self, now: datetime, *, report_errors: bool = True) -> bool:
         self._settings.clear()  # keyed by title too: keep only the current events'
         start = now - LOOKBACK
         end = now + timedelta(hours=self.config.sync.lookahead_hours)
@@ -95,14 +100,17 @@ class Runner:
             *(source.fetch(start, end) for source in self.sources), return_exceptions=True
         )
         for result in results:
-            if isinstance(result, FatalSourceError):
+            if report_errors and isinstance(result, FatalSourceError):
                 raise result  # wrong credentials or URL: say so and stop
         for source, result in zip(self.sources, results, strict=True):
             if isinstance(result, BaseException):
                 kept = len(self._events.get(source.name, []))
-                logger.warning(
-                    "%s: refresh failed (%s); keeping %d events", source.name, result, kept
-                )
+                if report_errors:
+                    logger.warning(
+                        "%s: refresh failed (%s); keeping %d events", source.name, result, kept
+                    )
+                else:
+                    logger.warning("A calendar source failed to refresh")
                 continue
             self._events[source.name] = result
             logger.debug("%s: %d events", source.name, len(result))
@@ -110,6 +118,7 @@ class Runner:
         # months keeps every screen it ever showed.
         current = {event.key for event in self.events}
         self._sounded = {moment for moment in self._sounded if moment[1] in current}
+        return all(not isinstance(result, BaseException) for result in results)
 
     def reconfigure(self, config: Config, sources: Sequence[Source]) -> None:
         """

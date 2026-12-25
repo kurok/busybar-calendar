@@ -1,0 +1,19 @@
+{
+  "format_version": 1,
+  "version": 1,
+  "fields": {
+    "endpoint": {
+      "label": "Companion URL",
+      "type": "string",
+      "default": "",
+      "max_length": 96
+    },
+    "token": {
+      "label": "Companion token",
+      "type": "string",
+      "default": "",
+      "max_length": 128,
+      "sensitive": true
+    }
+  }
+}
